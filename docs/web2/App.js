@@ -1,5 +1,5 @@
 import React, { useState as state, useEffect } from "./vendor.js";
-import { api, sessionKey, importAccount } from "./client.js";
+import { api, sessionKey } from "./client.js";
 import {
   PawPrint,
   ChevronRight,
@@ -110,10 +110,10 @@ function remember(token) {
   } catch {
   }
 }
-function SignIn({ done, legacy }) {
-  const [migrate, setMigrate] = state(false);
+function SignIn({ done }) {
+  const [visible, show] = state(false);
   const [register, toggle] = state(false), [busy, wait] = state(false), [message, note] = state("");
-  return /* @__PURE__ */ React.createElement("form", { style: { maxWidth: 410, margin: "36px auto" }, onSubmit: async (e) => {
+  return /* @__PURE__ */ React.createElement("form", { className: "authForm", onSubmit: async (e) => {
     e.preventDefault();
     if (busy) return;
     const fields = new FormData(e.currentTarget);
@@ -123,32 +123,19 @@ function SignIn({ done, legacy }) {
     wait(true);
     note("");
     try {
-      const { data } = migrate ? await importAccount(String(fields.get("oldName")), String(fields.get("oldPwd")), name, password) : await api.post("/api/enter", { name, password, mode: register ? "register" : "login" });
-      if (data.problem) return note(data.problem);
+      const { data } = await api.post("/api/enter", { name, password, mode: register ? "register" : "login" });
+      if (data.problem) return note(data.problem.startsWith("用户名或密码不正确") ? "用户名或密码不正确，请重试" : data.problem);
       done(data);
     } catch {
       note("暂时无法连接，请重试");
     } finally {
       wait(false);
     }
-  } }, /* @__PURE__ */ React.createElement("h2", null, migrate ? "迁移旧站档案" : register ? "创建账号" : "欢迎回来"), migrate && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", null, "旧站自建账号仅需迁移一次。旧密码只发往原站验证，本人档案将复制到新站。原数据保留，迁移后两站独立。"), /* @__PURE__ */ React.createElement("label", null, "旧站用户名", /* @__PURE__ */ React.createElement("input", { required: true, name: "oldName", autoComplete: "off" })), /* @__PURE__ */ React.createElement("label", null, "旧站密码", /* @__PURE__ */ React.createElement("input", { required: true, name: "oldPwd", type: "password", autoComplete: "off" }))), /* @__PURE__ */ React.createElement("label", null, migrate ? "新站用户名" : "用户名", /* @__PURE__ */ React.createElement("input", { name: "username", placeholder: "自定义用户名", autoComplete: "username", autoCapitalize: "none", spellCheck: false, required: true })), /* @__PURE__ */ React.createElement("label", null, migrate ? "新站密码" : "密码", /* @__PURE__ */ React.createElement("input", { name: "password", type: "password", placeholder: "至少 6 个字符，支持任意字符", autoComplete: register || migrate ? "new-password" : "current-password", required: true })), message && /* @__PURE__ */ React.createElement("p", { role: "alert", style: { color: "#ac3e08" } }, message), /* @__PURE__ */ React.createElement("button", { className: "cta", disabled: busy }, busy ? "请稍候…" : migrate ? "验证并迁移" : register ? "注册并登录" : "登录"), /* @__PURE__ */ React.createElement("button", { type: "button", disabled: busy, onClick: () => {
-    setMigrate(!migrate);
-    toggle(false);
-    note("");
-  } }, migrate ? "返回新站登录" : "迁移旧站自建账号"), /* @__PURE__ */ React.createElement("br", null), !migrate && /* @__PURE__ */ React.createElement("button", { type: "button", disabled: busy, onClick: () => {
+  } }, /* @__PURE__ */ React.createElement("h2", null, register ? "创建账号" : "欢迎回来"), /* @__PURE__ */ React.createElement("label", { htmlFor: "auth-name" }, "用户名"), /* @__PURE__ */ React.createElement("input", { id: "auth-name", name: "username", placeholder: register ? "设置用户名" : "请输入用户名", autoComplete: "username", autoCapitalize: "none", spellCheck: false, required: true }), /* @__PURE__ */ React.createElement("label", { htmlFor: "auth-password" }, "密码"), /* @__PURE__ */ React.createElement("div", { className: "authPassword" }, /* @__PURE__ */ React.createElement("input", { key: register ? "new" : "current", id: "auth-password", name: "password", type: visible ? "text" : "password", placeholder: register ? "设置密码" : "请输入密码", autoCapitalize: "none", spellCheck: false, autoComplete: register ? "new-password" : "current-password", required: true }), /* @__PURE__ */ React.createElement("button", { type: "button", "aria-label": visible ? "隐藏密码" : "显示密码", onClick: () => show(!visible) }, visible ? "隐藏" : "显示")), register && /* @__PURE__ */ React.createElement("p", null, "至少 6 个字符，支持任意字符。"), message && /* @__PURE__ */ React.createElement("p", { role: "alert" }, message), /* @__PURE__ */ React.createElement("button", { className: "cta", disabled: busy }, busy ? "请稍候…" : register ? "注册并登录" : "登录"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "authSwitch", disabled: busy, onClick: () => {
     toggle(!register);
+    show(false);
     note("");
-  } }, register ? "已有账号？去登录" : "没有账号？立即注册"), /* @__PURE__ */ React.createElement("p", null, /* @__PURE__ */ React.createElement("button", { type: "button", disabled: busy, onClick: async () => {
-    wait(true);
-    note("");
-    try {
-      await legacy();
-    } catch {
-      note("暂时无法完成授权，请允许浏览器存储并重试。");
-    } finally {
-      wait(false);
-    }
-  } }, "旧平台账号入口 ›")), /* @__PURE__ */ React.createElement("p", null, "原平台授权账号需在新站另建档案。"));
+  } }, register ? "已有账号？去登录" : "没有账号？立即注册"));
 }
 function App() {
   const [page, go] = state("home"), [u, user] = state(null), [p, set] = state(init), [db, sync] = state({ list: [], version: -1 }), [view, show] = state(null), [tab, T] = state(0), [res, R] = state(), [cases, C] = state([]), [ready, readySet] = state(false);
@@ -187,9 +174,6 @@ function App() {
     sync((old) => old.version >= data.version ? old : data);
     readySet(true);
     return data.version;
-  }
-  async function startLegacy() {
-    location.assign("https://app-yu3lp0.v2.appdeploy.ai/");
   }
   async function restoreLogin() {
     const token = localSession();
@@ -336,7 +320,7 @@ function App() {
     },
     /* @__PURE__ */ React.createElement(ArrowLeft, { size: 17 }),
     " 返回"
-  )), busy ? /* @__PURE__ */ React.createElement("p", { role: "progressbar", "aria-label": "正在调配" }, "正在调配并核对营养…") : restoring ? /* @__PURE__ */ React.createElement("p", null, "正在加载…") : page === "signin" ? /* @__PURE__ */ React.createElement(SignIn, { done: signIn, legacy: startLegacy }) : page === "home" ? /* @__PURE__ */ React.createElement("section", { className: "home" }, /* @__PURE__ */ React.createElement(Dog, null), /* @__PURE__ */ React.createElement("h1", null, "给毛孩子配一碗鲜食"), /* @__PURE__ */ React.createElement("p", null, "从幼犬到老年犬，按体态与活动量试算"), /* @__PURE__ */ React.createElement(
+  )), busy ? /* @__PURE__ */ React.createElement("p", { role: "progressbar", "aria-label": "正在调配" }, "正在调配并核对营养…") : restoring ? /* @__PURE__ */ React.createElement("p", null, "正在加载…") : page === "signin" ? /* @__PURE__ */ React.createElement(SignIn, { done: signIn }) : page === "home" ? /* @__PURE__ */ React.createElement("section", { className: "home" }, /* @__PURE__ */ React.createElement(Dog, null), /* @__PURE__ */ React.createElement("h1", null, "给毛孩子配一碗鲜食"), /* @__PURE__ */ React.createElement("p", null, "从幼犬到老年犬，按体态与活动量试算"), /* @__PURE__ */ React.createElement(
     "button",
     {
       className: "cta",

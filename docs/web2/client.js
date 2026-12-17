@@ -19,19 +19,7 @@ async function request(path, body) {
   return { data: await response.json() };
 }
 const api = { get: (path) => request(path), post: request };
-async function importAccount(oldName, oldPassword, name, password) {
-  const legacy = async (path, data) => fetch("https://api-v2.appdeploy.ai/app/app-yu3lp0/api/" + path, { method: "POST", credentials: "omit", redirect: "error", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }).then((r) => r.json());
-  const old = await legacy("enter", { name: oldName, password: oldPassword, mode: "login" });
-  if (!old.token) return { data: { problem: old.problem || "旧站登录失败" } };
-  try {
-    return await request("/api/enter", { name, password, mode: "import", legacyToken: old.token });
-  } finally {
-    await legacy("account", { token: old.token, action: "logout" }).catch(() => {
-    });
-  }
-}
 export {
   api,
-  importAccount,
   sessionKey
 };
